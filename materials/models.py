@@ -7,6 +7,10 @@ class StudyMaterial(models.Model):
     Stores study materials uploaded by teachers.
     """
 
+    DOCUMENT_TYPES = [
+        ("SYLLABUS", "Syllabus"),
+    ]
+
     FILE_TYPES = [
         ("PDF", "PDF"),
         ("DOCX", "DOCX"),
@@ -27,6 +31,8 @@ class StudyMaterial(models.Model):
         related_name="study_materials",
     )
 
+    course_code = models.CharField(max_length=20)
+
     title = models.CharField(max_length=200)
 
     subject = models.CharField(max_length=100)
@@ -34,6 +40,14 @@ class StudyMaterial(models.Model):
     department = models.CharField(max_length=100)
 
     semester = models.CharField(max_length=20)
+
+    academic_year = models.CharField(max_length=20)
+
+    document_type = models.CharField(
+        max_length=30,
+        choices=DOCUMENT_TYPES,
+        default="SYLLABUS",
+    )
 
     uploaded_file = models.FileField(
         upload_to="study_materials/"
@@ -59,4 +73,4 @@ class StudyMaterial(models.Model):
     )
 
     def __str__(self):
-        return self.title
+        return f"{self.course_code} - {self.title}"

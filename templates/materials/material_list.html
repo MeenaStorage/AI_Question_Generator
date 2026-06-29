@@ -1,15 +1,33 @@
 {% extends "base.html" %}
 
-{% block title %}Study Materials{% endblock %}
-
 {% block content %}
 
 <h2>Study Materials</h2>
 
-<p>Welcome to the Study Material Module.</p>
+<a href="{% url 'material_upload' %}">Upload New Syllabus</a>
 
-<a class="btn btn-primary">
-    Upload Study Material
-</a>
+<hr>
+
+<table border="1">
+    <tr>
+        <th>Course Code</th>
+        <th>Title</th>
+        <th>Subject</th>
+        <th>Semester</th>
+        <th>Year</th>
+        <th>Status</th>
+    </tr>
+
+    {% for m in materials %}
+    <tr>
+        <td>{{ m.course_code }}</td>
+        <td>{{ m.title }}</td>
+        <td>{{ m.subject }}</td>
+        <td>{{ m.semester }}</td>
+        <td>{{ m.academic_year }}</td>
+        <td>{{ m.status }}</td>
+    </tr>
+    {% endfor %}
+</table>
 
 {% endblock %}
