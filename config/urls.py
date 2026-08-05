@@ -6,11 +6,10 @@ from django.conf.urls.static import static
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("accounts.urls")),
-    path("materials/", include("materials.urls")),
-    path(
-    "questions/",
-    include("question_generator.urls"),
-),
+    path("Syllabus/", include("materials.urls")),
+    path("questions/",include("question_generator.urls"),),
+    # path("question-generator/",include("question_generator.urls"),),
+    # path("export/", include("document_export.urls")),
 ]
 
 if settings.DEBUG:

@@ -2,7 +2,7 @@
 
 {% block content %}
 
-<div class="container mt-4">
+<div class="container-fluid mt-4 px-0">
 
     <h2>📄 Generated Question Papers</h2>
 
@@ -36,8 +36,8 @@
             <tr>
                 <td>{{ p.id }}</td>
                 <td>{{ p.difficulty }}</td>
-                <td>{{ p.bloom }}</td>
-                <td>{{ p.question_count }}</td>
+                <td>{{ p.bloom_level }}</td>
+                <td>{{ p.total_questions }}</td>
                 <td>{{ p.created_at }}</td>
                 <td>
                     <a href="{% url 'question_paper_detail' p.id %}"

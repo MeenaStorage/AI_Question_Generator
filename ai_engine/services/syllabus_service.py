@@ -1,14 +1,42 @@
 from ai_engine.text_extractor import TextExtractor
+from ai_engine.syllabus_parser import SyllabusParser
 from ai_engine.unit_extractor import UnitExtractor
+from ai_engine.index_service import IndexService
 
 
-def process_syllabus(study_material):
+def analyze_material_units(study_material):
     """
-    STEP A + STEP B COMBINED
-    (Upload + Unit extraction)
+    Re-analyze units from an already extracted document.
     """
 
-    # 1. Extract text
+    text = study_material.extracted_text or ""
+
+    # Extract only syllabus portion
+    syllabus_text = SyllabusParser.get_syllabus_only(text)
+
+    # AI extracts units
+    units = UnitExtractor.extract(syllabus_text)
+
+    study_material.units_json = units
+    study_material.status = "UNITS_EXTRACTED"
+    study_material.save()
+
+    return units
+
+
+def process_material_for_ai(study_material):
+    """
+    Complete AI processing pipeline:
+        1. Extract text
+        2. Extract syllabus section
+        3. Extract units using AI
+        4. Index the full document for RAG
+    """
+
+    # -------------------------------------------------
+    # STEP 1 : Extract text from uploaded file
+    # -------------------------------------------------
+
     text = TextExtractor.extract(
         study_material.uploaded_file.path
     )
@@ -17,11 +45,51 @@ def process_syllabus(study_material):
     study_material.status = "TEXT_EXTRACTED"
     study_material.save()
 
-    # 2. Extract units using AI
-    units = UnitExtractor.extract(text)
+    # -------------------------------------------------
+    # STEP 2 : Get syllabus only
+    # -------------------------------------------------
+
+    syllabus_text = SyllabusParser.get_syllabus_only(text)
+
+    print("=" * 80)
+    print("SYLLABUS SENT TO AI")
+    print("=" * 80)
+    print(syllabus_text)
+    print("=" * 80)
+
+    # -------------------------------------------------
+    # STEP 3 : AI extracts units
+    # -------------------------------------------------
+
+    units = UnitExtractor.extract(syllabus_text)
+
+    print("=" * 80)
+    print("UNIT EXTRACTOR RESULT")
+    print("=" * 80)
+    print(units)
+    print("=" * 80)
 
     study_material.units_json = units
     study_material.status = "UNITS_EXTRACTED"
     study_material.save()
 
+    # -------------------------------------------------
+    # STEP 4 : Index FULL document for RAG
+    # -------------------------------------------------
+
+    indexer = IndexService()
+
+    indexer.index_document(
+        study_material.id,
+        text
+    )
+
     return study_material
+
+
+def process_syllabus(study_material):
+    """
+    Backward compatibility.
+    """
+
+    return process_material_for_ai(study_material)

@@ -1,16 +1,17 @@
+from django.http import FileResponse
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from .models import StudyMaterial
-from .forms import StudyMaterialForm
+from .forms import (
+    StudyMaterialForm,
+    QuestionGenerationForm
+)
 from .services import process_uploaded_material
 from django.http import JsonResponse
-from .models import GeneratedQuestionPaper
-from ai_engine.unit_extractor import UnitExtractor
-from ai_engine.question_generator import QuestionGenerator
-from django.views.decorators.csrf import csrf_exempt
-import json
-from django.http import HttpResponse
-from reportlab.pdfgen import canvas
+from ai_engine.services.syllabus_service import analyze_material_units
+from document_export.services import PDFExportService
+from question_generator.models import QuestionPaper
+from question_generator.services import QuestionGenerationService
 
 
 
@@ -53,11 +54,7 @@ def analyze_syllabus(request, material_id):
     if not material.extracted_text:
         return JsonResponse({"error": "No text found"})
 
-    result = UnitExtractor.extract(material.extracted_text)
-
-    material.units_json = result
-    material.status = "UNITS_EXTRACTED"
-    material.save()
+    result = analyze_material_units(material)
 
     return JsonResponse(result)
 
@@ -82,151 +79,202 @@ def generate_questions(request, material_id):
         })
 
     try:
-        # Example inputs (you will later take from UI form)
         units = [u["title"] for u in material.units_json["units"]]
-
         difficulty = request.GET.get("difficulty", "medium")
         bloom = request.GET.get("bloom", "understand")
         count = request.GET.get("count", 10)
 
-        # CALL AI
-        result = QuestionGenerator.generate(
-            text=material.extracted_text,
+        paper = QuestionGenerationService.generate_and_save_paper(
+            teacher=request.user,
+            material=material,
             units=units,
             difficulty=difficulty,
             bloom=bloom,
-            count=count
+            question_type="Mixed",
+            marks=10,
+            count=int(count),
         )
 
         return JsonResponse({
             "message": "Questions generated successfully",
-            "questions": result
+            "questions": list(paper.questions.values("question", "answer", "unit_no", "marks"))
         })
 
     except Exception as e:
-
         material.status = "FAILED"
         material.save()
-
-        return JsonResponse({
-            "error": str(e)
-        })
+        return JsonResponse({"error": str(e)})
     
 @login_required
 def unit_selection(request, material_id):
 
     material = StudyMaterial.objects.get(id=material_id)
 
-    return render(request, "materials/unit_selection.html", {
-        "material": material,
-        "units": material.units_json.get("units", []) if material.units_json else []
-    })
+
+    if request.method == "POST":
+
+        print("BUTTON CLICKED")
+
+        selected_units = request.POST.getlist("units")
+
+        print(selected_units)
+
+
+        # later:
+        # call RAG + Ollama here
+
+
+        return redirect("question_paper_list", material_id)
+
+
+    return render(
+        request,
+        "materials/unit_selection.html",
+        {
+            "material": material,
+            "units": material.units_json.get("units", [])
+        }
+    )
 
 @login_required
 def generate_questions_api(request, material_id):
 
-    material = StudyMaterial.objects.get(id=material_id)
+    material = StudyMaterial.objects.get(
+        id=material_id
+    )
+
 
     if request.method == "POST":
 
         data = request.POST
 
-        selected_units = data.getlist("units")
-        difficulty = data.get("difficulty", "medium")
-        bloom = data.get("bloom", "understand")
-        count = int(data.get("count", 10))
 
-        # STEP 1: CALL AI
-        result = QuestionGenerator.generate(
-            text=material.extracted_text,
-            units=selected_units,
-            difficulty=difficulty,
-            bloom=bloom,
-            count=count
+        # ==========================
+        # Selected Units
+        # ==========================
+
+        selected_units = data.getlist(
+            "units"
         )
 
-        # STEP 2: SAVE TO DATABASE  ⭐ THIS IS STEP D
-        paper = GeneratedQuestionPaper.objects.create(
+
+        # ==========================
+        # AI Settings
+        # ==========================
+
+        difficulty = data.get(
+            "difficulty",
+            "medium"
+        )
+
+        bloom = data.get(
+            "bloom",
+            "understand"
+        )
+
+        question_type = data.get(
+            "question_type",
+            "mixed"
+        )
+
+
+        # ==========================
+        # Question Pattern
+        # ==========================
+
+        marks = data.getlist(
+            "marks[]"
+        )
+
+        counts = data.getlist(
+            "counts[]"
+        )
+
+
+        question_pattern = []
+
+
+        for mark, count in zip(
+            marks,
+            counts
+        ):
+
+            question_pattern.append(
+                {
+                    "marks": int(mark),
+                    "count": int(count)
+                }
+            )
+
+
+        # ==========================
+        # Generate using RAG
+        # ==========================
+
+        paper = QuestionGenerationService.generate_and_save_paper(
+
+            teacher=request.user,
+
             material=material,
-            selected_units=selected_units,
+
+            units=selected_units,
+
             difficulty=difficulty,
+
             bloom=bloom,
-            question_count=count,
-            questions_json=result
+
+            question_type=question_type,
+
+            question_pattern=question_pattern,
+
         )
 
-        # STEP 3: UPDATE STATUS (optional but good)
+
         material.status = "QUESTIONS_GENERATED"
+
         material.save()
 
-        # STEP 4: RETURN RESPONSE
+
         return JsonResponse({
+
             "paper_id": paper.id,
-            "message": "Questions generated and saved successfully",
-            "questions": result
+
+            "message":
+            "Questions generated successfully"
+
         })
     
 @login_required
 def question_paper_list(request, material_id):
     material = StudyMaterial.objects.get(id=material_id)
-    papers = GeneratedQuestionPaper.objects.filter(material=material).order_by("-created_at")
+    papers = QuestionPaper.objects.filter(study_material=material).order_by("-created_at")
     return render(request, "materials/question_paper_list.html", {
         "material": material,
         "papers": papers
-})
+    })
 
 @login_required
 def question_paper_detail(request, paper_id):
-     paper = GeneratedQuestionPaper.objects.get(id=paper_id)
-     return render(request, "materials/question_paper_detail.html", {
-         "paper": paper
-})
+    paper = QuestionPaper.objects.get(id=paper_id)
+    return render(request, "materials/question_paper_detail.html", {
+        "paper": paper
+    })
 
 @login_required
 def export_question_paper_pdf(request, paper_id):
+    paper = QuestionPaper.objects.get(id=paper_id)
+    questions = paper.questions.all().order_by("sequence")
 
-    paper = GeneratedQuestionPaper.objects.get(id=paper_id)
+    file_path = f"media/question_paper_{paper.id}.pdf"
+    PDFExportService.export_question_paper(paper, questions, file_path)
 
-    response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = f'attachment; filename="question_paper_{paper.id}.pdf"'
+    return FileResponse(open(file_path, "rb"), as_attachment=True)
 
-    p = canvas.Canvas(response)
+@login_required
+def ai_question_generator(request):
 
-    y = 800
+    materials = StudyMaterial.objects.all().order_by("-uploaded_at")
 
-    # HEADER
-    p.setFont("Helvetica-Bold", 14)
-    p.drawString(200, y, "QUESTION PAPER")
-    y -= 40
-
-    p.setFont("Helvetica", 11)
-    p.drawString(50, y, f"Difficulty: {paper.difficulty}")
-    y -= 20
-    p.drawString(50, y, f"Bloom Level: {paper.bloom}")
-    y -= 20
-    p.drawString(50, y, f"Total Questions: {paper.question_count}")
-    y -= 40
-
-    # QUESTIONS
-    p.setFont("Helvetica", 10)
-
-    questions = paper.questions_json
-
-    # safe handling if JSON string
-    if isinstance(questions, dict):
-        questions = questions.get("questions", [])
-
-    for i, q in enumerate(questions, 1):
-
-        text = f"{i}. {q}"
-
-        p.drawString(50, y, text)
-        y -= 20
-
-        if y < 100:
-            p.showPage()
-            y = 800
-
-    p.save()
-
-    return response
+    return render(request, "materials/ai_question_generator.html", {
+        "materials": materials
+    })

@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="w-100">
+
+
+    <!-- PAGE TITLE -->
+
+    <div class="mb-4">
+
+        <h2>
+            🤖 AI Question Generator
+        </h2>
+
+        <p class="text-muted">
+            Select an analyzed syllabus to generate AI-powered questions.
+        </p>
+
+    </div>
+
+
+    <!-- MATERIAL LIST SECTION -->
+
+
+    <div class="card shadow-sm">
+
+
+        <div class="card-header">
+
+
+            <h5 class="mb-0">
+
+                📚 Question Generated list
+
+            </h5>
+
+
+        </div>
+
+
+
+
+        <div class="card-body">
+
+
+
+            <div class="table-responsive">
+
+
+                <table class="table table-bordered table-hover align-middle">
+
+
+                    <thead class="table-dark">
+
+
+                    <tr>
+
+                        <th>
+                            Course Code
+                        </th>
+
+                        <th>
+                            Course Name
+                        </th>
+
+                        <th>
+                            Subject
+                        </th>
+
+                        <th>
+                            Semester
+                        </th>
+
+                        <th>
+                            Academic Year
+                        </th>
+
+                        <th>
+                            Action
+                        </th>
+
+                    </tr>
+
+
+                    </thead>
+
+
+
+                    <tbody>
+
+
+                    {% for m in materials %}
+
+
+                    <tr>
+
+
+                        <td>
+                            {{ m.course_code }}
+                        </td>
+
+
+                        <td>
+                            {{ m.title }}
+                        </td>
+
+
+                        <td>
+                            {{ m.subject }}
+                        </td>
+
+
+                        <td>
+                            {{ m.semester }}
+                        </td>
+
+
+                        <td>
+                            {{ m.academic_year }}
+                        </td>
+
+
+
+                        <td>
+
+
+                            <div class="d-flex gap-2">
+
+                                <a href="{% url 'question_paper_list' m.id %}"
+                                   class="btn btn-dark btn-sm">
+
+                                    📄 Papers
+
+                                </a>
+
+
+                            </div>
+
+
+                        </td>
+
+
+
+                    </tr>
+
+
+
+                    {% empty %}
+
+
+                    <tr>
+
+                        <td colspan="6"
+                            class="text-center">
+
+                            Questions not generated.
+
+                        </td>
+
+                    </tr>
+
+
+                    {% endfor %}
+
+
+
+                    </tbody>
+
+
+                </table>
+
+
+            </div>
+
+
+        </div>
+
+
+    </div>
+
+
+
+</div>
+
+
+{% endblock %}

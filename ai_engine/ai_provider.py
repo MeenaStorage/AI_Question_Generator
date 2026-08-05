@@ -1,33 +1,73 @@
 import json
-
-from openai import OpenAI
+import ollama
 
 from django.conf import settings
 
 
 class AIProvider:
     """
-    Handles communication with OpenAI.
+    Handles communication with the configured AI provider.
+    Currently supports Ollama.
     """
 
     def __init__(self):
-        self.client = OpenAI(
-            api_key=settings.OPENAI_API_KEY
-        )
 
-        self.model = settings.OPENAI_MODEL
+        self.model = settings.OLLAMA_MODEL
+
+        self.client = ollama.Client(
+            host=settings.OLLAMA_HOST
+        )
 
     def ask(self, prompt):
 
-        response = self.client.responses.create(
-            model=self.model,
-            input=prompt,
-        )
+        response = self.client.chat(
+        model=self.model,
+        messages=[
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        options={
+            "num_predict": 4096,
+            "temperature": 0.2,
+        }
+    )
 
-        return response.output_text.strip()
+        print("=" * 80)
+        print("RAW OLLAMA RESPONSE")
+        print("=" * 80)
+        print(response)
+        print("=" * 80)
+
+        return response["message"]["content"].strip()
 
     def ask_json(self, prompt):
 
-        result = self.ask(prompt)
+        for attempt in range(3):
 
-        return json.loads(result)
+            try:
+
+                result = self.ask(prompt)
+
+                # Remove markdown if the model wraps JSON
+                result = (
+                    result
+                    .replace("```json", "")
+                    .replace("```", "")
+                    .strip()
+                )
+
+                return json.loads(result)
+
+            except json.JSONDecodeError:
+
+                print("=" * 80)
+                print(f"INVALID JSON (Attempt {attempt + 1}/3)")
+                print("=" * 80)
+                print(result)
+
+                if attempt == 2:
+                    raise
+
+                print("Retrying AI generation...\n")

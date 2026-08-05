@@ -20,8 +20,22 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
+# ===========================
+# OPENAI CONFIGURATION
+# ===========================
+
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL")
+
+# ===========================
+# OLLAMA CONFIGURATION
+# ===========================
+
+OLLAMA_HOST = "http://localhost:11434"
+
+OLLAMA_MODEL = "qwen2.5:7b"
+
+AI_PROVIDER = "OLLAMA"
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
