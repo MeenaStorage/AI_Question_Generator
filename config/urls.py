@@ -7,6 +7,10 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("accounts.urls")),
     path("materials/", include("materials.urls")),
+    path(
+    "questions/",
+    include("question_generator.urls"),
+),
 ]
 
 if settings.DEBUG:

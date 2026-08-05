@@ -19,10 +19,11 @@ class StudyMaterial(models.Model):
     ]
 
     STATUS_CHOICES = [
-        ("UPLOADED", "Uploaded"),
-        ("PROCESSING", "Processing"),
-        ("PROCESSED", "Processed"),
-        ("FAILED", "Failed"),
+    ("UPLOADED", "Uploaded"),
+    ("TEXT_EXTRACTED", "Text Extracted"),
+    ("UNITS_EXTRACTED", "Units Extracted"),
+    ("QUESTIONS_GENERATED", "Questions Generated"),
+    ("FAILED", "Failed"),
     ]
 
     teacher = models.ForeignKey(
@@ -53,14 +54,23 @@ class StudyMaterial(models.Model):
         upload_to="study_materials/"
     )
 
+    extracted_text = models.TextField(
+    blank=True,
+    default=""
+    )
+
+    units_json = models.JSONField(
+        blank=True,
+        null=True
+    )
+
     file_type = models.CharField(
         max_length=10,
         choices=FILE_TYPES,
     )
 
     status = models.CharField(
-        max_length=20,
-        choices=STATUS_CHOICES,
+        max_length=20,        
         default="UPLOADED",
     )
 
@@ -74,3 +84,26 @@ class StudyMaterial(models.Model):
 
     def __str__(self):
         return f"{self.course_code} - {self.title}"
+    
+class GeneratedQuestionPaper(models.Model):
+
+    material = models.ForeignKey(
+        StudyMaterial,
+        on_delete=models.CASCADE,
+        related_name="question_papers"
+    )
+
+    selected_units = models.JSONField()
+
+    difficulty = models.CharField(max_length=20)
+
+    bloom = models.CharField(max_length=20)
+
+    question_count = models.IntegerField()
+
+    questions_json = models.JSONField()
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.material.course_code} - {self.created_at}"

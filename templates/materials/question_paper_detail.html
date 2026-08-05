@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <h2>🧠 Question Paper</h2>
+
+    <p>
+        <strong>Difficulty:</strong> {{ paper.difficulty }} |
+        <strong>Bloom:</strong> {{ paper.bloom }} |
+        <strong>Count:</strong> {{ paper.question_count }}
+    </p>
+
+    <a href="{% url 'question_paper_list' paper.material.id %}" class="btn btn-secondary btn-sm mb-3">
+        ← Back
+    </a>
+
+    <a href="{% url 'export_question_paper_pdf' paper.id %}"
+        class="btn btn-danger btn-sm">
+     📄 Download PDF
+    </a>
+
+    <div class="card p-3">
+
+        <pre style="white-space: pre-wrap;">
+{{ paper.questions_json|safe }}
+        </pre>
+
+    </div>
+
+</div>
+
+{% endblock %}

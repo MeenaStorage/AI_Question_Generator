@@ -2,13 +2,91 @@
 
 {% block content %}
 
-<h2>Upload Syllabus</h2>
+<div class="container mt-4">
 
-<form method="POST" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ form.as_p }}
+    <div class="card shadow">
 
-    <button type="submit">Upload</button>
-</form>
+        <div class="card-header bg-primary text-white">
+            <h3 class="mb-0">📘 Upload Syllabus</h3>
+        </div>
+
+        <div class="card-body">
+
+            <div class="alert alert-info">
+                <h5>AI Processing</h5>
+
+                <p class="mb-2">
+                    After uploading the syllabus, the AI will automatically:
+                </p>
+
+                <ul class="mb-0">
+                    <li>Extract syllabus text</li>
+                    <li>Identify Units</li>
+                    <li>Identify Topics</li>
+                    <li>Prepare the syllabus for AI Question Generation</li>
+                </ul>
+
+            </div>
+
+            <form method="POST" enctype="multipart/form-data">
+
+                {% csrf_token %}
+
+                <div class="row">
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Course Code</label>
+                        {{ form.course_code }}
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Course Name</label>
+                        {{ form.title }}
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Subject</label>
+                        {{ form.subject }}
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Department</label>
+                        {{ form.department }}
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Semester</label>
+                        {{ form.semester }}
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Academic Year</label>
+                        {{ form.academic_year }}
+                    </div>
+
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label">Upload Syllabus</label>
+                        {{ form.uploaded_file }}
+                    </div>
+
+                </div>
+
+                <hr>
+
+                <button class="btn btn-success btn-lg">
+                    📤 Upload & Process
+                </button>
+
+                <a href="{% url 'material_list' %}" class="btn btn-secondary btn-lg">
+                    Cancel
+                </a>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
 
 {% endblock %}
