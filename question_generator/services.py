@@ -43,14 +43,8 @@ class QuestionGenerationService:
                     question["section"] = pattern["section"]
                     all_questions.append(question)
 
-        print("=" * 80)
-        print("ALL QUESTIONS")
-        print("=" * 80)
-
         for q in all_questions:
             print(q)
-
-        print("=" * 80)
 
         merged_result = {
             "questions": all_questions

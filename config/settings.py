@@ -51,7 +51,15 @@ SECRET_KEY = 'django-insecure-6!=f_=%m%ke02b(8icq(y2m(vmj-udi!)#1@3wcz^y3ovf5lo4
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    "localhost",
+    "127.0.0.1",
+    ".trycloudflare.com",
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://catch-counter-butter-huge.trycloudflare.com",
+]
 
 
 # Application definition

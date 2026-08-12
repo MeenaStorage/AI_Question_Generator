@@ -22,6 +22,7 @@ class StudyMaterial(models.Model):
     ("UPLOADED", "Uploaded"),
     ("TEXT_EXTRACTED", "Text Extracted"),
     ("UNITS_EXTRACTED", "Units Extracted"),
+    ("GENERATING_QUESTIONS", "Generating Questions"),
     ("QUESTIONS_GENERATED", "Questions Generated"),
     ("FAILED", "Failed"),
     ]
@@ -70,7 +71,8 @@ class StudyMaterial(models.Model):
     )
 
     status = models.CharField(
-        max_length=20,        
+        max_length=30,
+        choices=STATUS_CHOICES,
         default="UPLOADED",
     )
 

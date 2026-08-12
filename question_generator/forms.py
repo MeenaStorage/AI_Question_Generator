@@ -28,9 +28,9 @@ class GenerateQuestionForm(forms.Form):
 
     question_type = forms.ChoiceField(
         choices=[
-            ("MCQ", "MCQ"),
-            ("Short Answer", "Short Answer"),
-            ("Long Answer", "Long Answer"),
+            # ("MCQ", "MCQ"),
+            # ("Short Answer", "Short Answer"),
+            # ("Long Answer", "Long Answer"),
             ("Mixed", "Mixed"),
         ],
         initial="Mixed",

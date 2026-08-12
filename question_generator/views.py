@@ -1,5 +1,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
+import threading
+from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from materials.models import StudyMaterial
 from .forms import GenerateQuestionForm
 from .services import QuestionGenerationService
@@ -25,136 +28,254 @@ from xhtml2pdf import pisa
 
 @login_required
 def export_papers(request):
-    materials = StudyMaterial.objects.all().order_by("-uploaded_at")
 
-    return render(request, "question_generator/export_papers.html", {
-        "materials": materials
-    })
+    materials = StudyMaterial.objects.filter(
+        teacher=request.user
+    ).order_by("-uploaded_at")
 
+    return render(
+        request,
+        "question_generator/export_papers.html",
+        {
+            "materials": materials
+        }
+    )
+
+@login_required
 def generate_questions(request, material_id):
 
     material = get_object_or_404(
         StudyMaterial,
         id=material_id,
+        teacher=request.user
     )
 
+    if not material.units_json:
 
-    if request.method == "POST":
-
-        form = GenerateQuestionForm(request.POST)
-
-
-        if form.is_valid() or request.POST.getlist("marks[]"):
-
-            # ==========================
-            # Selected Units
-            # ==========================
-
-            units = request.POST.getlist(
-                "units"
-            )
-
-           
-            # ==========================
-            # Question Pattern
-            # ==========================
-
-            difficulty = form.cleaned_data.get(
-                "difficulty",
-                "Medium"
-            )
-
-            bloom = form.cleaned_data.get(
-                "bloom",
-                "Understand"
-            )
-
-            question_type = form.cleaned_data.get(
-                "question_type",
-                "Mixed"
-            )
+        return JsonResponse({
+            "error": "Units not found. Please analyze syllabus first."
+        }, status=400)
 
 
-            sections = request.POST.getlist("sections[]")
-            pattern_units = request.POST.getlist("pattern_units[]")
-            marks = request.POST.getlist("marks[]")
-            counts = request.POST.getlist("counts[]")
+    if request.method != "POST":
+
+        return JsonResponse({
+            "error": "Invalid request method."
+        }, status=405)
 
 
-            question_pattern = []
+    # =================================================
+    # FORM
+    # =================================================
 
-            for section, unit, mark, count in zip(
-                sections,
-                pattern_units,
-                marks,
-                counts,
-            ):
-                question_pattern.append(
-                    {
-                        "section": section,
-                        "unit": int(unit),
-                        "marks": int(mark),
-                        "count": int(count),
-                    }
-                )
-
-                print("=" * 40)
-                print("QUESTION PATTERN")
-                print("=" * 40)
-
-                for item in question_pattern:
-                    print(item)
-
-                print("=" * 40)
+    form = GenerateQuestionForm(request.POST)
 
 
-            # ==========================
-            # Generate Paper
-            # ==========================
+    if form.is_valid() or request.POST.getlist("marks[]"):
 
-            paper = QuestionGenerationService.generate_and_save_paper(
-                teacher=request.user,
-                material=material,
-                units=units,
-                difficulty=form.cleaned_data["difficulty"],
-                bloom=form.cleaned_data["bloom"],
-                question_type=form.cleaned_data["question_type"],
-                question_pattern=question_pattern,
+
+        # =================================================
+        # Selected Units
+        # =================================================
+
+        units = request.POST.getlist(
+            "units"
+        )
+
+
+        # =================================================
+        # Question Pattern
+        # =================================================
+
+        sections = request.POST.getlist(
+            "sections[]"
+        )
+
+        pattern_units = request.POST.getlist(
+            "pattern_units[]"
+        )
+
+        marks = request.POST.getlist(
+            "marks[]"
+        )
+
+        counts = request.POST.getlist(
+            "counts[]"
+        )
+
+
+        question_pattern = []
+
+
+        for section, unit, mark, count in zip(
+            sections,
+            pattern_units,
+            marks,
+            counts,
+        ):
+
+            question_pattern.append(
+                {
+                    "section": section,
+                    "unit": int(unit),
+                    "marks": int(mark),
+                    "count": int(count),
+                }
             )
 
 
-            return redirect(
-                "question_preview",
-                paper.id
+        # =================================================
+        # START BACKGROUND GENERATION
+        # =================================================
+
+        thread = threading.Thread(
+
+            target=generate_questions_background,
+
+            args=(
+                material.id,
+                request.user.id,
+                units,
+                form.cleaned_data.get(
+                    "difficulty",
+                    "Medium"
+                ),
+                form.cleaned_data.get(
+                    "bloom",
+                    "Understand"
+                ),
+                form.cleaned_data.get(
+                    "question_type",
+                    "Mixed"
+                ),
+                question_pattern,
             )
+        )
 
 
-        else:
+        thread.daemon = True
 
-            print("==============================")
-            print("FORM ERROR")
-            print(form.errors)
-            print("==============================")
+        thread.start()
+
+
+        # =================================================
+        # REDIRECT IMMEDIATELY
+        # =================================================
+
+        return redirect(
+            "question_paper_list",
+            material.id
+        )
 
 
     else:
 
-        form = GenerateQuestionForm()
+        print("==============================")
+        print("FORM ERROR")
+        print(form.errors)
+        print("==============================")
 
 
-    return render(
-        request,
-        "question_generator/question_preview.html",
-        {
-            "material": material,
-            "form": form,
-        },
-    )
+        return render(
+            request,
+            "question_generator/question_preview.html",
+            {
+                "material": material,
+                "form": form,
+            },
+        )
 
+def generate_questions_background(
+    material_id,
+    user_id,
+    units,
+    difficulty,
+    bloom,
+    question_type,
+    question_pattern,
+):
+
+    try:
+
+        # =================================================
+        # Get material
+        # =================================================
+
+        material = StudyMaterial.objects.get(
+            id=material_id
+        )
+
+
+        # =================================================
+        # Get user
+        # =================================================
+
+        user = User.objects.get(
+            id=user_id
+        )
+
+
+        # =================================================
+        # Generate Question Paper
+        # SAME CALL AS YOUR ORIGINAL WORKING CODE
+        # =================================================
+
+        paper = QuestionGenerationService.generate_and_save_paper(
+
+            teacher=user,
+
+            material=material,
+
+            units=units,
+
+            difficulty=difficulty,
+
+            bloom=bloom,
+
+            question_type=question_type,
+
+            question_pattern=question_pattern,
+
+        )
+
+        material.status = "QUESTIONS_GENERATED"
+
+        material.save(
+            update_fields=["status"]
+        )
+
+
+        print("=" * 80)
+        print("QUESTION GENERATION COMPLETED")
+        print("=" * 80)
+
+        print(
+            "Paper ID:",
+            paper.id
+        )
+
+        print("=" * 80)
+
+
+    except Exception as e:
+
+        print("=" * 80)
+        print("QUESTION GENERATION ERROR")
+        print(str(e))
+        print("=" * 80)
+
+@login_required
 def question_paper_list(request, material_id):
 
-    material = get_object_or_404(StudyMaterial, id=material_id)
-    papers = QuestionPaper.objects.filter(study_material=material).order_by("-created_at")
+    material = get_object_or_404(
+        StudyMaterial,
+        id=material_id,
+        teacher=request.user
+    )
+
+    papers = QuestionPaper.objects.filter(
+        study_material=material
+    ).order_by("-created_at")
 
     return render(
         request,
@@ -162,7 +283,7 @@ def question_paper_list(request, material_id):
         {
             "material": material,
             "papers": papers,
-        },
+        }
     )
 
 
@@ -178,7 +299,7 @@ def question_paper_list(request, material_id):
 #         },
 #     )
 
-
+@login_required
 def question_paper_detail(request, paper_id):
 
     paper = get_object_or_404(
@@ -213,17 +334,36 @@ def question_paper_detail(request, paper_id):
         }
     )
 
+@login_required
 def question_preview(request, paper_id): 
     paper = get_object_or_404( QuestionPaper, id=paper_id ) 
     questions = paper.questions.all().order_by( "sequence" ) 
     return render( 
         request, 
-        "question_generator/question_preview.html", 
+        "question_generator/generate_questions.html", 
         { 
             "paper": paper, "questions": questions, 
         } 
         )
 
+@login_required
+def question_generator_form(request, material_id):
+
+    material = get_object_or_404(
+        StudyMaterial,
+        id=material_id,
+        teacher=request.user
+    )
+
+    return render(
+        request,
+        "question_generator/generate_questions.html",
+        {
+            "material": material
+        }
+    )
+
+@login_required
 def download_answer_key_word(request, paper_id):
 
     paper = get_object_or_404(
@@ -272,6 +412,7 @@ def download_answer_key_word(request, paper_id):
 
     return response
 
+@login_required
 def download_question_word(request, paper_id):
 
     paper = get_object_or_404(
@@ -322,6 +463,7 @@ def download_question_word(request, paper_id):
 
     return response
 
+@login_required
 def download_question_pdf(request, paper_id):
 
     paper = get_object_or_404(
@@ -383,3 +525,27 @@ def download_question_pdf(request, paper_id):
 
 
     return response
+
+@login_required
+def question_generation_status(request, material_id):
+
+    try:
+        material = StudyMaterial.objects.get(
+            id=material_id,
+            teacher=request.user
+        )
+
+        return JsonResponse({
+            "status": material.status,
+            "status_display": material.get_status_display(),
+        })
+
+    except StudyMaterial.DoesNotExist:
+
+        return JsonResponse(
+            {
+                "status": "NOT_FOUND",
+                "status_display": "Not Found",
+            },
+            status=404
+        )

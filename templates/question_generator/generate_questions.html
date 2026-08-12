@@ -6,13 +6,16 @@
 
     <div class="card shadow">
 
-        <div class="card-header bg-primary text-white">
+        <div class="card-header app-header text-white">
             <h3 class="mb-0">🤖 AI Question Generator</h3>
         </div>
 
         <div class="card-body">
 
-            <form method="POST">
+            <form
+                method="POST"
+                action="{% url 'generate_questions' material.id %}"
+                id="questionGenerationForm">
 
                 {% csrf_token %}
 
@@ -81,8 +84,7 @@
                                 class="form-check-input"
                                 type="checkbox"
                                 name="units"
-                                value="{{ unit.unit_no }}"
-                                checked>
+                                value="{{ unit.unit_no }}">
 
                             <label class="form-check-label">
 
@@ -332,15 +334,41 @@
 
                     <button
                         type="submit"
+                        id="generateButton"
                         class="btn btn-success btn-lg px-5">
 
-                        👁 Preview Question Paper
+                        Generate Question Paper
 
                     </button>
 
                 </div>
 
             </form>
+
+            <div id="processingOverlay">
+
+                <div class="processing-box">
+
+                    <div class="spinner-border text-primary mb-3"
+                        role="status">
+                    </div>
+
+                    <h5 class="fw-bold">
+                        Generating Question Paper...
+                    </h5>
+
+                    <p class="text-muted mb-0">
+                        AI is analyzing the selected units
+                        and generating questions and answers.
+                    </p>
+
+                    <p class="text-muted small mt-2">
+                        Please wait. Do not close or refresh this page.
+                    </p>
+
+                </div>
+
+            </div>
 
         </div>
 
@@ -463,6 +491,45 @@ function calculateTotals(){
 }
 
 calculateTotals();
+
+document
+    .getElementById("questionGenerationForm")
+    .addEventListener("submit", function(event) {
+
+        const selectedUnits =
+            document.querySelectorAll(
+                'input[name="units"]:checked'
+            );
+
+        // Check unit selection
+        if (selectedUnits.length === 0) {
+
+            event.preventDefault();
+
+            alert("Please select at least one unit.");
+
+            return;
+        }
+
+
+        // Show loading screen
+        document.getElementById(
+            "processingOverlay"
+        ).style.display = "flex";
+
+
+        // Disable button
+        const button =
+            document.getElementById(
+                "generateButton"
+            );
+
+        button.disabled = true;
+
+        button.innerHTML =
+            "⏳ Generating...";
+
+    });
 
 </script>
 

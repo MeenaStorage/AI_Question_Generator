@@ -86,11 +86,11 @@ class QuestionGenerationForm(forms.Form):
 
         ("mixed", "Mixed"),
 
-        ("mcq", "MCQ"),
+        # ("mcq", "MCQ"),
 
-        ("short", "Short Answer"),
+        # ("short", "Short Answer"),
 
-        ("long", "Long Answer"),
+        # ("long", "Long Answer"),
 
     ]
 

@@ -2,12 +2,11 @@
 
 {% block content %}
 
-<div class="container-fluid mt-4 px-4">
+<div class="dashboard-section">
     <div class="row gy-4">
         <div class="col-12">
             <div class="page-header mb-4">
-                <h2 class="fw-bold">🤖 AI Question Generator</h2>
-                <p class="text-muted mb-0">Select an analyzed syllabus to generate AI-powered questions.</p>
+                <h2 class="fw-bold">🤖 AI Question Generator</h2>                
             </div>
         </div>        
     </div>
@@ -69,9 +68,9 @@
 
             <h5 class="mb-0">
 
-                📚 Analyzed Syllabus Materials
-
+                📚 Uploaded Syllabus
             </h5>
+            <p class="text-muted mb-0">Select an analyzed syllabus to generate AI-powered questions with key answers.</p>
 
 
         </div>
@@ -112,7 +111,7 @@
 
                         <th>
                             Academic Year
-                        </th>
+                        </th>                        
 
                         <th>
                             Action
@@ -156,47 +155,74 @@
 
                         <td>
                             {{ m.academic_year }}
-                        </td>
-
-
-
+                        </td> 
+                       
                         <td>
-
 
                             <div class="d-flex gap-2">
 
+                                <!-- UNITS -->
 
                                 <a href="{% url 'view_units' m.id %}"
-                                   class="btn btn-info btn-sm">
+                                class="btn btn-info btn-sm">
 
                                     📑 Units
 
                                 </a>
 
 
+                                <!-- GENERATE -->
 
-                                <a href="{% url 'generate_questions' m.id %}"
-                                   class="btn btn-success btn-sm">
+                                {% if m.status == "UNITS_EXTRACTED" or m.status == "QUESTIONS_GENERATED" %}
 
-                                    🤖 Generate
+                                    <a href="{% url 'question_generator_form' m.id %}"
+                                    class="btn btn-success btn-sm">
 
-                                </a>
+                                        🤖 Generate Questions
+
+                                    </a>                                                        
+
+                                {% elif m.status == "UPLOADED" %}
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-secondary btn-sm"
+                                        disabled>
+
+                                        ⏳ Processing
+
+                                    </button>
+
+                                {% endif %}
 
 
+                                <!-- PAPERS -->
 
-                                <a href="{% url 'question_paper_list' m.id %}"
-                                   class="btn btn-dark btn-sm">
+                                {% if m.status == "QUESTIONS_GENERATED" %}
 
-                                    📄 Papers
+                                    <a href="{% url 'question_paper_list' m.id %}"
+                                    class="btn btn-dark btn-sm">
 
-                                </a>
+                                        📄 Question Papers
 
+                                    </a>
+
+                                {% else %}
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-secondary btn-sm"
+                                        disabled>
+
+                                        📄 Question Papers
+
+                                    </button>
+
+                                {% endif %}
 
                             </div>
 
-
                         </td>
-
 
 
                     </tr>
